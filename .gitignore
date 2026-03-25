@@ -7,6 +7,8 @@ __pycache__/
 dist/
 build/
 .eggs/
+.github/
+assets/
 
 # Virtual environments
 .venv/
@@ -15,6 +17,9 @@ env/
 
 # Pipeline outputs (dataset-specific, not versioned)
 outputs/
+
+# Ignore all assets (sample data, not versioned)
+assets/
 
 # Config with local paths (copy config.example.yaml to get started)
 config.yaml
