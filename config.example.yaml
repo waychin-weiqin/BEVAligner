@@ -1,0 +1,152 @@
+# bev_pose_eval configuration
+# Copy this file to config.yaml and edit the paths for your dataset.
+
+# ---------------------------------------------------------------------------
+# Input data
+# ---------------------------------------------------------------------------
+
+# Path to the fused point cloud (binary PLY, x y z + RGB)
+ply_path: /path/to/fused.ply
+
+# Directory containing camera images referenced in poses_file
+images_dir: /path/to/images
+
+# Camera poses file in custom format:
+#   CAMERA_ID  image_name  qw qx qy qz  tx ty tz
+poses_file: /path/to/camID_to_imagename.txt
+
+# COLMAP cameras.txt for camera intrinsics (supports OPENCV, PINHOLE, RADIAL)
+# If omitted, camera_intrinsics below is used.
+colmap_cameras: /path/to/sparse/cameras.txt
+
+# Manual intrinsics override (used when colmap_cameras is absent).
+# Only cameras listed here will be used; others in poses_file are ignored.
+# camera_intrinsics:
+#   175:
+#     fx: 1738.6173
+#     fy: 1697.2169
+#     cx: 1344.0
+#     cy: 760.0
+#     k1: -0.3625
+#     k2:  0.1101
+#     p1:  0.00422
+#     p2:  0.00104
+#     w: 2688
+#     h: 1520
+
+# ---------------------------------------------------------------------------
+# Output directory  (created automatically)
+# ---------------------------------------------------------------------------
+output_dir: /path/to/output
+
+# ---------------------------------------------------------------------------
+# Step 3 – BEV homography
+# ---------------------------------------------------------------------------
+
+# Overhead / drone BEV image to warp onto the point cloud coordinate frame
+drone_bev_path: /path/to/drone_bev.png
+
+# ---------------------------------------------------------------------------
+# Step 5 – BEV error evaluation
+# ---------------------------------------------------------------------------
+
+# Ground truth cone positions in the real world.
+# JSON:  {"cones": [{"cone_id": 1, "x_m": 1.23, "y_m": 0.45}, ...]}
+# CSV:   cone_id,x_m,y_m
+# gt_positions_path: /path/to/gt_positions.json
+
+# Metric scale in pixels per meter (BEV image).
+# Leave commented out and use tools/compute_metric_scale.py to derive it.
+# When absent step 5 reports pixel errors only.
+# metric_scale_px_per_m: 200.0
+
+# ---------------------------------------------------------------------------
+# Per-step tuning (safe to leave at defaults)
+# ---------------------------------------------------------------------------
+
+# Step 0.0: ground-plane frame alignment (optional preprocessing)
+s00:
+  # Point-to-plane inlier distance threshold (metres)
+  ransac_distance_threshold: 0.05
+  ransac_iterations: 2000
+  min_ground_inliers: 500
+  # Subsample factor used only for the RANSAC fit (full cloud is transformed)
+  ply_downsample: 4
+
+# Step 0.1: image undistortion (optional preprocessing)
+s01:
+  # 0.0 = crop to valid pixels (no black borders); 1.0 = keep all pixels
+  alpha: 0.0
+
+# Step 0.2: point cloud outlier removal (optional preprocessing)
+s02:
+  # Method: 'sor' (statistical), 'ror' (radius-based), or 'both' (SOR then ROR)
+  method: sor
+  # SOR — K nearest neighbours; std-dev multiplier for the removal threshold
+  # Lower std_ratio = more aggressive removal (try 1.5 for noisy clouds)
+  sor_k_neighbors: 20
+  sor_std_ratio: 2.0
+  # ROR — search radius in metres; minimum neighbours required inside that sphere
+  ror_radius: 0.05
+  ror_min_neighbors: 5
+  # Ground-plane guard: points within this height (metres) above the lowest z
+  # are protected and never filtered. Set to 0 to disable (default).
+  # Try 0.10–0.20 if ground points are being over-removed.
+  ground_z_margin: 0.0
+  # Colour-based removal: strips black, very dark brown, and green points.
+  # Applied to all points (no ground guard).
+  color_filter_enabled: true
+  # max(R,G,B) < this → removed as black / very dark brown (default 40)
+  color_dark_max_value: 40
+  # Green test: G must be at least this bright AND dominate R and B by
+  # color_green_dominance ×. Raise green_min_g to protect dark-green ground.
+  color_green_min_g: 60
+  color_green_dominance: 1.4
+
+s1:
+  # Downsample factor for the PLY when building z-buffer views.
+  # 1 = load all points (accurate but slower); 2 = every other point; etc.
+  ply_downsample: 1
+  # Display scale applied to the projected view window (0.25–1.0)
+  projection_scale: 0.5
+  # Cone colour filter: when true, only red/orange points are shown in the
+  # projected view, making 3D clicks much easier. Press F at runtime to toggle.
+  # The full cloud is still used for 3D coordinate lookup — only the display changes.
+  cone_color_filter: false
+  cone_hsv_hue_range: [0, 25]   # primary hue window (0–180 scale); red wrap-around [170,180] always added
+  # Brown ground/dirt is dark desaturated orange (S<130, V<100).
+  # Raising sat_min and val_min is the primary knob to exclude brown points.
+  cone_hsv_sat_min: 130          # ignore muted/grey/brown points (brown ~S<130)
+  cone_hsv_val_min: 100          # ignore dark/brown points (brown ~V<100)
+
+s2:
+  # Minimum number of correspondences per camera required to attempt PnP.
+  min_correspondences: 4
+  # Seed PnP with the existing pose as initial guess (recommended)
+  use_initial_guess: true
+
+s3:
+  # Ortho BEV resolution in pixels per meter
+  bev_scale: 200
+  # Extra margin around cone bounding box in meters
+  bev_padding: 0.5
+  # After corner rectification rotate the aligned BEV 90° counter-clockwise
+  rotate_ccw_90: true
+
+s4:
+  # Radius of cone marker circles in pixels
+  marker_radius: 12
+  # Thickness of circles (pixels); -1 = filled
+  marker_thickness: 2
+
+s4b:
+  # Scale factor applied to camera images when displaying the click window
+  display_scale: 0.5
+  # Radius of projected cone tip markers on the BEV (pixels)
+  marker_radius: 8
+  # Thickness of markers; -1 = filled
+  marker_thickness: -1
+
+s5:
+  # Maximum world-distance (metres) to consider a detection–GT pair a match
+  cone_match_radius_m: 0.5

@@ -1,0 +1,44 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bev_pose_eval"
+version = "0.1.0"
+description = "Bird's Eye View camera pose evaluation and refinement toolkit"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+dependencies = [
+    "opencv-python>=4.5",
+    "numpy>=1.21",
+    "scipy>=1.7",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+# Preprocessing
+bev-step0-0 = "scripts.step0_0_align_frame:main"
+bev-step0-1 = "scripts.step0_1_undistort:main"
+bev-step0-2 = "scripts.step0_2_denoise:main"
+# Main pipeline
+bev-step1 = "scripts.step1_select_correspondences:main"
+bev-step2 = "scripts.step2_refine_poses:main"
+bev-step3 = "scripts.step3_bev_homography:main"
+bev-step4 = "scripts.step4_project_cones:main"
+bev-step4b = "scripts.step4b_click_cones:main"
+bev-step5 = "scripts.step5_evaluate_bev:main"
+bev-pipeline = "scripts.run_pipeline:main"
+# Tools
+bev-metric-scale = "tools.compute_metric_scale:main"
+bev-refit-bev = "tools.refit_bev_transform:main"
+bev-analytical-h = "tools.compute_analytical_bev_homographies:main"
+bev-project = "tools.project_to_bev:main"
+bev-viz = "tools.viz_point_cloud_and_cams:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["bev_pose_eval*", "scripts*", "tools*"]
